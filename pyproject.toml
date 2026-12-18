@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["gdown>=6", "ipython>=8"]
+dependencies = ["gdown>=5.2", "ipython>=7.34"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]

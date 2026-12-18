@@ -7,7 +7,7 @@ Helpers for course notebooks that run in Google Colab.
 In a notebook cell, pinned to a release:
 
 ```python
-%pip install -q "git+https://github.com/mk-imagine/dsml-kit@v0.1.0"
+%pip install -q "git+https://github.com/mk-imagine/dsml-kit@v0.1.1"
 ```
 
 ## Use
