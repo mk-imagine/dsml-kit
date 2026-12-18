@@ -21,3 +21,24 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install ".[test]"
       - run: pytest -q
+
+  colab:
+    name: Colab's package versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install Colab's versions of the dependencies
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/googlecolab/backend-info/main/pip-freeze.txt \
+            | grep -E '^[A-Za-z0-9_.-]+==[^ ]+$' > colab-constraints.txt
+          grep -E '^(gdown|ipython)==' colab-constraints.txt
+          pip install -c colab-constraints.txt gdown ipython pytest
+      - name: Installing dsml-kit installs or changes nothing else
+        run: |
+          pip install --dry-run --quiet --report report.json .
+          python -c 'import json, sys; names = [p["metadata"]["name"] for p in json.load(open("report.json"))["install"]]; sys.exit(None if names == ["dsml-kit"] else f"installing dsml-kit would also install or change: {names[1:]}")'
+      - run: pip install --no-deps .
+      - run: pytest -q
