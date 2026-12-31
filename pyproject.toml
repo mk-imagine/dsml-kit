@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "dsml-kit"
 dynamic = ["version"]
-description = "Helpers for course notebooks in Google Colab: figures and videos from Google Drive, and YouTube videos."
+description = "Helpers for course notebooks in Google Colab: figures and videos from Google Drive or local files, and YouTube videos."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

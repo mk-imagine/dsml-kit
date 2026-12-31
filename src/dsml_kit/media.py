@@ -1,7 +1,8 @@
 """Show figures and videos in a notebook cell.
 
 Images and videos are files shared on Google Drive as "Anyone with the link",
-fetched by their file id. YouTube videos play in YouTube's own player.
+fetched by their file id, or files on this computer, named by ``local``. YouTube
+videos play in YouTube's own player.
 """
 
 import base64
@@ -20,8 +21,8 @@ _ID = re.compile(r"[A-Za-z0-9_-]+")
 _RASTER = ("gif", "png", "jpeg")
 
 
-def show_image(file_id, width=None):
-    """Show an image shared on Google Drive: SVG, GIF, PNG or JPEG.
+def show_image(file_id="", width=None, local=None):
+    """Show an image from Google Drive or this computer: SVG, GIF, PNG or JPEG.
 
     Parameters
     ----------
@@ -31,11 +32,15 @@ def show_image(file_id, width=None):
         failing, so a notebook still runs while a figure is a placeholder.
     width : int, optional
         Width in pixels. Without it the image keeps its own size.
+    local : str or Path, optional
+        A file on this computer, such as ``"figures/plan.svg"``; a relative path
+        starts at the notebook's folder. When the file exists it is shown and
+        nothing is fetched; when it does not, as in Colab, the Drive file is.
 
     The format is read from the file's contents, not from its name.
     """
     _check_width(width, "show_image")
-    data = _fetch(file_id, "show_image")
+    data, name = _load(file_id, local, "show_image")
     if data is None:
         return
     fmt = _detect_format(data)
@@ -44,13 +49,13 @@ def show_image(file_id, width=None):
     elif fmt in _RASTER:
         _show_raster(data, fmt, width)
     elif fmt == "mp4":
-        print(f"show_image: {file_id!r} is an MP4 video; use show_video.")
+        print(f"show_image: {name!r} is an MP4 video; use show_video.")
     else:
-        print(f"show_image: {file_id!r} is not a GIF, PNG, JPEG or SVG file.")
+        print(f"show_image: {name!r} is not a GIF, PNG, JPEG or SVG file.")
 
 
-def show_video(file_id, width=None):
-    """Show an MP4 video shared on Google Drive, in the browser's own player.
+def show_video(file_id="", width=None, local=None):
+    """Show an MP4 video from Google Drive or this computer, in the browser's own player.
 
     The player has play and pause, a scrubber and fullscreen, and loops.
 
@@ -63,18 +68,22 @@ def show_video(file_id, width=None):
     width : int, optional
         Largest width in pixels. Without it the video fills the width of the
         cell; either way it shrinks to fit a narrower cell.
+    local : str or Path, optional
+        A file on this computer, such as ``"videos/loop.mp4"``; a relative path
+        starts at the notebook's folder. When the file exists it is shown and
+        nothing is fetched; when it does not, as in Colab, the Drive file is.
     """
     _check_width(width, "show_video")
-    data = _fetch(file_id, "show_video")
+    data, name = _load(file_id, local, "show_video")
     if data is None:
         return
     fmt = _detect_format(data)
     if fmt == "mp4":
         _show_mp4(data, width)
     elif fmt in (*_RASTER, "svg"):
-        print(f"show_video: {file_id!r} is an image; use show_image.")
+        print(f"show_video: {name!r} is an image; use show_image.")
     else:
-        print(f"show_video: {file_id!r} is not an MP4 file.")
+        print(f"show_video: {name!r} is not an MP4 file.")
 
 
 def show_youtube(video, width=None):
@@ -135,6 +144,18 @@ def _drive_id(value):
         found = re.search(r"/d/([^/]+)", parts.path)
         raw = found.group(1) if found else (parse_qs(parts.query).get("id") or [""])[0]
     return raw if _ID.fullmatch(raw) else None
+
+
+def _load(file_id, local, caller):
+    """(bytes, name for messages): the local file if it exists, else the Drive file."""
+    if local is not None:
+        path = Path(local).expanduser()
+        if path.is_file():
+            return path.read_bytes(), str(local)
+        if not file_id:
+            print(f"{caller}: no file at {str(local)!r}, and no file id set yet.")
+            return None, str(local)
+    return _fetch(file_id, caller), file_id
 
 
 def _fetch(file_id, caller):
