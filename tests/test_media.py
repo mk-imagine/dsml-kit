@@ -163,6 +163,47 @@ def test_show_video_given_other_files(drive, shown, capsys, data, says):
     assert shown == []
 
 
+@pytest.mark.parametrize("show, data, name", [(show_image, SVG, "a b.svg"), (show_image, PNG, "a.png"), (show_video, MP4, "a.mp4")])
+@pytest.mark.parametrize("file_id", ["", "abc"])
+def test_local_file_is_shown_without_drive(drive, shown, tmp_path, monkeypatch, show, data, name, file_id):
+    (tmp_path / "media").mkdir()
+    (tmp_path / "media" / name).write_bytes(data)
+    monkeypatch.chdir(tmp_path)
+    show(file_id, width=960, local=f"media/{name}")
+    show(file_id, width=960, local=tmp_path / "media" / name)
+    assert len(shown) == 2 and drive.urls == []
+
+
+def test_local_shows_the_same_output_as_drive(drive, shown, tmp_path):
+    drive.files["abc"] = MP4
+    (tmp_path / "a.mp4").write_bytes(MP4)
+    show_video("abc")
+    show_video(local=tmp_path / "a.mp4")
+    assert shown[0].data == shown[1].data
+
+
+def test_missing_local_file_falls_back_to_drive(drive, shown):
+    drive.files["abc"] = PNG
+    show_image("abc", local="figures/none.png")
+    assert drive.urls == ["https://drive.google.com/uc?id=abc"]
+    assert len(shown) == 1
+
+
+@pytest.mark.parametrize("show", [show_image, show_video])
+def test_missing_local_file_and_no_id(drive, shown, capsys, show):
+    show("", local="figures/none.svg")
+    assert capsys.readouterr().out == f"{show.__name__}: no file at 'figures/none.svg', and no file id set yet.\n"
+    assert drive.urls == [] and shown == []
+
+
+def test_local_file_of_the_wrong_kind_is_named(drive, shown, tmp_path, capsys):
+    (tmp_path / "a.mp4").write_bytes(MP4)
+    show_image(local=tmp_path / "a.mp4")
+    out = capsys.readouterr().out
+    assert "a.mp4" in out and "use show_video" in out
+    assert shown == []
+
+
 @pytest.mark.parametrize(
     "value, start",
     [(VID, None),
